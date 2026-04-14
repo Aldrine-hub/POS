@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>EZ Wellness POS</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <div class="pos-container">
+
+    <!-- LEFT: Product Catalog -->
+    <div class="catalog-panel">
+      <div class="topbar">
+        <h1>EZ Wellness</h1>
+        <div class="search-wrap">
+          <input type="text" id="searchInput" placeholder="Search products..." oninput="filterProducts()" />
+        </div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab active" onclick="switchTab('catalog', this)">Products</button>
+        <button class="tab" onclick="switchTab('history', this)">Order History</button>
+        <button class="tab" onclick="switchTab('inventory', this)">Inventory</button>
+        <button class="tab" onclick="switchTab('addproduct', this)">+ Add Product</button>
+      </div>
+
+      <div id="catalogView">
+        <div id="productGrid" class="product-grid-wrap"></div>
+      </div>
+
+      <div id="historyView" style="display:none;">
+        <div id="orderHistory" class="order-history"></div>
+      </div>
+
+      <div id="inventoryView" style="display:none;">
+        <div id="inventoryTable" class="inventory-wrap"></div>
+      </div>
+
+      <div id="addproductView" style="display:none;">
+        <div class="add-product-form">
+          <h2>Add New Product</h2>
+
+          <div class="form-group">
+            <label>Product Image</label>
+            <div class="image-upload-area" id="imageUploadArea" onclick="document.getElementById('imageInput').click()">
+              <img id="imagePreview" src="" alt="" style="display:none;" />
+              <div id="imagePlaceholder">
+                <span style="font-size:30px">📷</span>
+                <p>Click to upload image</p>
+                <p style="font-size:11px;color:#aaa">JPG, PNG, GIF supported</p>
+              </div>
+            </div>
+            <input type="file" id="imageInput" accept="image/*" style="display:none;" onchange="previewImage(event)" />
+          </div>
+
+          <div class="form-group">
+            <label>Product Name <span class="required">*</span></label>
+            <input type="text" id="newProductName" placeholder="e.g. Mineral Water" />
+          </div>
+
+          <div class="form-group">
+            <label>Category <span class="required">*</span></label>
+            <div style="display:flex;gap:8px;">
+              <select id="newProductCat">
+                <option value="">-- Select category --</option>
+                <option>Herbalife Products</option>
+                <option>Beverages</option>
+              </select>
+              <input type="text" id="newProductCatCustom" placeholder="Or type new category" style="flex:1" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Price (₱) <span class="required">*</span></label>
+            <input type="number" id="newProductPrice" placeholder="0.00" min="0" step="0.01" />
+          </div>
+
+          <div class="form-group">
+            <label>Initial Stock <span class="required">*</span></label>
+            <input type="number" id="newProductStock" placeholder="0" min="0" step="1" />
+          </div>
+
+          <div class="form-group">
+            <label>Icon Emoji <span style="font-size:11px;color:#aaa;text-transform:none;font-weight:400">(used if no image uploaded)</span></label>
+            <input type="text" id="newProductIcon" placeholder="🛍" maxlength="4"
+              style="width:80px;font-size:20px;text-align:center;text-transform:none" />
+          </div>
+
+          <div id="formError" class="form-error" style="display:none;"></div>
+          <button class="add-product-btn" onclick="addNewProduct()">Add Product</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Cart -->
+    <div class="cart-panel">
+      <div class="cart-header">
+        <h2>Cart</h2>
+        <span id="cartCount">0 items</span>
+      </div>
+
+      <div id="cartItems" class="cart-items">
+        <div class="empty-cart">
+          <p style="font-size:28px">🛒</p>
+          <p>Your cart is empty</p>
+        </div>
+      </div>
+
+      <div class="cart-footer">
+        <div class="totals">
+          <span>Subtotal</span>
+          <span id="subtotal">₱0.00</span>
+        </div>
+        <div class="grand-total">
+          <span>Total</span>
+          <span id="grandTotal">₱0.00</span>
+        </div>
+        <button id="checkoutBtn" class="checkout-btn" onclick="openCheckout()" disabled>
+          Checkout
+        </button>
+        <button class="clear-btn" onclick="clearCart()">Clear Cart</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Checkout Modal -->
+  <div id="checkoutModal" class="modal-overlay" style="display:none;">
+    <div class="modal">
+      <h3>Confirm Order</h3>
+      <div id="modalItems" class="modal-items"></div>
+      <div class="modal-total">Total: <span id="modalTotal"></span></div>
+      <div class="modal-btns">
+        <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+        <button class="btn-confirm" onclick="confirmOrder()">Confirm & Pay</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Receipt Modal -->
+  <div id="receiptModal" class="modal-overlay" style="display:none;">
+    <div class="modal">
+      <div class="success-icon">✓</div>
+      <h3>Order Confirmed!</h3>
+      <div id="receiptContent" class="receipt"></div>
+      <button class="checkout-btn" onclick="closeReceipt()">Done</button>
+    </div>
+  </div>
+
+  <!-- Restock Modal -->
+  <div id="restockModal" class="modal-overlay" style="display:none;">
+    <div class="modal">
+      <h3>Restock Item</h3>
+      <p id="restockName" style="font-size:14px;color:#64748b;margin-bottom:14px;text-align:center"></p>
+      <p style="font-size:13px;margin-bottom:6px;color:#64748b">Current Stock: <strong id="restockCurrent" style="color:#0f172a"></strong></p>
+      <div class="form-group" style="margin-top:10px;">
+        <label>Add Quantity</label>
+        <input type="number" id="restockQty" min="1" value="10" />
+      </div>
+      <div class="modal-btns">
+        <button class="btn-cancel" onclick="closeRestockModal()">Cancel</button>
+        <button class="btn-confirm" onclick="confirmRestock()">Add Stock</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Product Modal -->
+  <div id="editModal" class="modal-overlay" style="display:none;">
+    <div class="modal">
+      <h3>Edit Product</h3>
+
+      <div class="form-group">
+        <label>Product Image</label>
+        <div class="image-upload-area small" id="editImageArea" onclick="document.getElementById('editImageInput').click()">
+          <img id="editImagePreview" src="" alt="" style="display:none;" />
+          <div id="editImagePlaceholder">
+            <span style="font-size:20px">📷</span>
+            <p style="font-size:10px">Change</p>
+          </div>
+        </div>
+        <input type="file" id="editImageInput" accept="image/*" style="display:none;" onchange="previewEditImage(event)" />
+      </div>
+
+      <div class="form-group">
+        <label>Product Name</label>
+        <input type="text" id="editName" />
+      </div>
+      <div class="form-group">
+        <label>Category</label>
+        <input type="text" id="editCat" />
+      </div>
+      <div class="form-group">
+        <label>Price (₱)</label>
+        <input type="number" id="editPrice" min="0" step="0.01" />
+      </div>
+      <div class="form-group">
+        <label>Stock</label>
+        <input type="number" id="editStock" min="0" step="1" />
+      </div>
+
+      <div class="modal-btns" style="margin-top:8px;">
+        <button class="btn-cancel" onclick="closeEditModal()">Cancel</button>
+        <button class="btn-confirm" onclick="confirmEdit()">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
